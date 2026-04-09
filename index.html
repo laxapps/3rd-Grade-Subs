@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Wolfpack Sub Tracker</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --card:#121933;
+      --muted:#97a0c3;
+      --text:#f3f6ff;
+      --accent:#6ea8fe;
+      --accent2:#7ee787;
+      --warn:#ffcc66;
+      --danger:#ff7b72;
+      --border:#273055;
+      --chip:#1a2244;
+      --active:#26467f;
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+      background:linear-gradient(180deg,#08101e,#121933 40%,#0b1020);
+      color:var(--text);
+      min-height:100vh;
+    }
+    .wrap{max-width:980px;margin:0 auto;padding:16px 14px 40px;}
+    .title{font-size:28px;font-weight:800;line-height:1.1;margin:6px 0 4px;}
+    .sub{color:var(--muted);font-size:14px;margin-bottom:14px;}
+    .card{
+      background:rgba(18,25,51,.96);
+      border:1px solid var(--border);
+      border-radius:18px;
+      padding:14px;
+      margin-bottom:12px;
+      box-shadow:0 8px 30px rgba(0,0,0,.22);
+    }
+    .grid{display:grid;grid-template-columns:1fr;gap:10px;}
+    @media (min-width:720px){
+      .grid.two{grid-template-columns:1fr 1fr;}
+      .grid.three{grid-template-columns:repeat(3,1fr);}
+      .grid.four{grid-template-columns:repeat(4,1fr);}
+      .grid.five{grid-template-columns:repeat(5,1fr);}
+    }
+    label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px;}
+    input,select,textarea,button{font:inherit;}
+    input,select,textarea{
+      width:100%;border:1px solid var(--border);border-radius:12px;
+      padding:12px 12px;background:#0c1430;color:var(--text);outline:none;
+    }
+    button{border:none;border-radius:14px;padding:13px 14px;font-weight:700;cursor:pointer;}
+    .btn-primary{background:var(--accent); color:#071224;}
+    .btn-secondary{background:#1d2850; color:var(--text); border:1px solid var(--border);}
+    .btn-success{background:var(--accent2); color:#071b10;}
+    .btn-warn{background:var(--warn); color:#261a00;}
+    .btn-danger{background:var(--danger); color:#2c0d10;}
+    .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .btn-row.three{grid-template-columns:1fr 1fr 1fr;}
+    .section-title{font-size:18px;font-weight:800;margin:0 0 10px;}
+    .small{font-size:12px;color:var(--muted);}
+    .timer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+    .clock{font-size:38px;font-weight:900;letter-spacing:1px;}
+    .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;}
+    .chip{
+      background:var(--chip);border:1px solid var(--border);color:var(--text);
+      border-radius:999px;padding:7px 10px;font-size:12px;display:inline-flex;align-items:center;gap:6px;
+    }
+    .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+    .attack{background:#ff7b72;}
+    .mid{background:#6ea8fe;}
+    .defense{background:#7ee787;}
+    .unassigned{background:#b4bcd0;}
+    .table-wrap{overflow:auto;border-radius:14px;border:1px solid var(--border);}
+    table{width:100%;border-collapse:collapse;min-width:680px;background:#0c1430;}
+    th,td{padding:10px 9px;border-bottom:1px solid var(--border);text-align:left;font-size:14px;vertical-align:top;}
+    th{color:#dbe5ff;background:#111a3a;position:sticky; top:0;}
+    tr:last-child td{border-bottom:none}
+    .current-grid{display:grid;grid-template-columns:1fr;gap:10px;}
+    @media (min-width:720px){.current-grid{grid-template-columns:repeat(4,1fr);}}
+    .mini{background:#0c1430;border:1px solid var(--border);border-radius:16px;padding:12px;}
+    .mini h3{margin:0 0 10px;font-size:16px;}
+    .pill{
+      display:inline-block;padding:5px 8px;border-radius:999px;border:1px solid var(--border);
+      background:#111a3a;margin:0 6px 6px 0;font-size:13px;
+    }
+    .footer-note{text-align:center;color:var(--muted);font-size:12px;margin-top:14px;}
+    .roster-grid{display:grid;grid-template-columns:1fr;gap:10px;}
+    @media (min-width:900px){.roster-grid{grid-template-columns:1fr 1fr;}}
+    .player-card{
+      background:#0c1430;border:1px solid var(--border);border-radius:14px;padding:10px;
+    }
+    .player-head{
+      display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;
+    }
+    .player-name{font-weight:800;font-size:15px;}
+    .player-num{font-size:12px;color:var(--muted);}
+    .assign-buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+    @media (min-width:900px){.assign-buttons{grid-template-columns:repeat(8,1fr);}}
+    .assign-btn{
+      border:1px solid var(--border);background:#111a3a;color:var(--text);padding:10px 6px;border-radius:12px;
+      font-size:12px;font-weight:700;
+    }
+    .assign-btn.active{outline:2px solid rgba(255,255,255,.15);transform:translateY(-1px);}
+    .assign-btn.attack.active{background:#6a2825;}
+    .assign-btn.mid.active{background:#193c73;}
+    .assign-btn.defense.active{background:#1f4f38;}
+    .assign-btn.unassigned.active{background:#495163;}
+    .summary-box{
+      background:#0c1430;border:1px solid var(--border);border-radius:16px;padding:12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="title">Wolfpack Sub Tracker</div>
+    <div class="sub">Assign any player to Att 1, Att 2, Mid 1, Mid 2, Def 1, Def 2, Goalie, or Unassigned with quick tap buttons, then track subs during the game.</div>
+
+    <div class="card">
+      <div class="section-title">Game Setup</div>
+      <div class="grid two">
+        <div>
+          <label>Game / Opponent</label>
+          <input id="gameName" placeholder="vs. Tigers" />
+        </div>
+        <div>
+          <label>Date</label>
+          <input id="gameDate" type="date" />
+        </div>
+      </div>
+      <div class="chips">
+        <span class="chip"><span class="dot attack"></span>Att 1 / Att 2</span>
+        <span class="chip"><span class="dot mid"></span>Mid 1 / Mid 2</span>
+        <span class="chip"><span class="dot defense"></span>Def 1 / Def 2</span>
+        <span class="chip"><span class="dot defense"></span>Goalie</span>
+        <span class="chip"><span class="dot unassigned"></span>Unassigned</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Full Roster Position Assignment</div>
+      <div class="small" style="margin-bottom:10px;">Tap one button per player to assign his position group. You can change it anytime. This controls who appears in the sub menus and starter lists.</div>
+      <div class="btn-row three" style="margin-bottom:12px;">
+        <button class="btn-secondary" id="allAttackBtn" style="display:none;">Set All Attack</button>
+        <button class="btn-secondary" id="allMidBtn" style="display:none;">Set All Mid</button>
+        <button class="btn-secondary" id="allDefenseBtn" style="display:none;">Set All Defense</button>
+      </div>
+      <div class="btn-row" style="margin-bottom:12px;">
+        <button class="btn-secondary" id="resetSuggestedBtn" style="display:none;">Reset to Suggested Split</button>
+        <button class="btn-secondary" id="clearAssignmentsBtn">Clear Assignments</button>
+      </div>
+      <div class="roster-grid" id="rosterAssignGrid"></div>
+
+      <div class="grid five" style="margin-top:12px;">
+        <div class="summary-box">
+          <div class="section-title" style="font-size:15px;">Attack</div>
+          <div id="summaryAttack"></div>
+        </div>
+        <div class="summary-box">
+          <div class="section-title" style="font-size:15px;">Mid</div>
+          <div id="summaryMid"></div>
+        </div>
+        <div class="summary-box">
+          <div class="section-title" style="font-size:15px;">Defense</div>
+          <div id="summaryDefense"></div>
+        </div>
+        <div class="summary-box">
+          <div class="section-title" style="font-size:15px;">Goalie</div>
+          <div id="summaryGoalie"></div>
+        </div>
+        <div class="summary-box">
+          <div class="section-title" style="font-size:15px;">Unassigned</div>
+          <div id="summaryUnassigned"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="display:none;">
+      <div class="section-title">Game Clock</div>
+      <div class="timer">
+        <div>
+          <div class="clock" id="clockDisplay">00:00</div>
+          <div class="small">Use the timer or manually type a time when logging a sub.</div>
+        </div>
+        <div style="flex:1; min-width:260px;">
+          <div class="btn-row three">
+            <button class="btn-primary" id="startBtn">Start</button>
+            <button class="btn-secondary" id="pauseBtn">Pause</button>
+            <button class="btn-warn" id="resetBtn">Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="display:none;">
+      <div class="section-title">Log a Substitution</div>
+      <div class="grid two">
+        <div>
+          <label>Position Group</label>
+          <select id="position"></select>
+        </div>
+        <div>
+          <label>Time</label>
+          <input id="subTime" placeholder="Auto-fills current clock, e.g. 05:32" />
+        </div>
+      </div>
+
+      <div class="grid two" style="margin-top:10px;">
+        <div>
+          <label>Player In</label>
+          <select id="playerIn"></select>
+        </div>
+        <div>
+          <label>Player Out</label>
+          <select id="playerOut"></select>
+        </div>
+      </div>
+
+      <div class="grid two" style="margin-top:10px;">
+        <div>
+          <label>Line / Unit (optional)</label>
+          <input id="line" placeholder="1, 2, EMO, LSM, etc." />
+        </div>
+        <div>
+          <label>Notes (optional)</label>
+          <input id="notes" placeholder="Fast break, faceoff, tired, etc." />
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-top:12px;">
+        <button class="btn-success" id="saveSubBtn">Save Sub</button>
+        <button class="btn-secondary" id="useClockBtn">Use Current Clock</button>
+      </div>
+    </div>
+
+    <div class="card" style="display:none;">
+      <div class="section-title">Current Players On Field</div>
+      <div class="current-grid">
+        <div class="mini">
+          <h3>Attack</h3>
+          <div id="currentAttack"></div>
+        </div>
+        <div class="mini">
+          <h3>Mid</h3>
+          <div id="currentMid"></div>
+        </div>
+        <div class="mini">
+          <h3>Defense</h3>
+          <div id="currentDefense"></div>
+        </div>
+        <div class="mini">
+          <h3>Goalie</h3>
+          <div id="currentGoalie"></div>
+        </div>
+      </div>
+      <div class="small" style="margin-top:10px;">Use the position-assigned roster below to pick starters quickly.</div>
+    </div>
+
+    <div class="card" style="display:none;">
+      <div class="section-title">Set / Update Starters On Field</div>
+      <div class="grid four">
+        <div>
+          <label>Attack (tap multiple)</label>
+          <select id="attackStarters" multiple size="8"></select>
+        </div>
+        <div>
+          <label>Mid (tap multiple)</label>
+          <select id="midStarters" multiple size="8"></select>
+        </div>
+        <div>
+          <label>Defense (tap multiple)</label>
+          <select id="defenseStarters" multiple size="8"></select>
+        </div>
+        <div>
+          <label>Goalie</label>
+          <select id="goalieStarters" multiple size="4"></select>
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <button class="btn-primary" id="saveStartersBtn">Update Starters</button>
+      </div>
+    </div>
+
+    <div class="card" style="display:none;">
+      <div class="section-title">Substitution Log</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Position</th>
+              <th>Player In</th>
+              <th>Player Out</th>
+              <th>Line</th>
+              <th>Notes</th>
+              <th>Delete</th>
+            </tr>
+          </thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
+      <div class="btn-row" style="margin-top:12px;">
+        <button class="btn-secondary" id="exportBtn">Export CSV</button>
+        <button class="btn-danger" id="clearBtn">Clear Game</button>
+      </div>
+    </div>
+
+
+    <div class="card">
+      <div class="section-title">Quarter Position Tracking</div>
+      <div class="small" style="margin-bottom:10px;">Tap Q1, Q2, Q3, or Q4 to auto-fill that quarter from the current player assignments, or edit players one by one below.</div>
+      <div class="btn-row four" style="margin-bottom:12px;">
+        <button class="btn-secondary" id="fillQ1Btn">Q1</button>
+        <button class="btn-secondary" id="fillQ2Btn">Q2</button>
+        <button class="btn-secondary" id="fillQ3Btn">Q3</button>
+        <button class="btn-secondary" id="fillQ4Btn">Q4</button>
+      </div>
+      <div id="quarterTracking"></div>
+    </div>
+
+    <script>
+      (function () {
+        const QUARTER_STORAGE_KEY = "wolfpack-quarter-tracking-v1";
+        let quarterData = {};
+        try {
+          quarterData = JSON.parse(localStorage.getItem(QUARTER_STORAGE_KEY) || "{}");
+        } catch (e) {
+          quarterData = {};
+        }
+
+        function saveQuarterData() {
+          localStorage.setItem(QUARTER_STORAGE_KEY, JSON.stringify(quarterData));
+        }
+
+        function quarterOptions(selected) {
+          const options = ["", "Att 1", "Att 2", "Mid 1", "Mid 2", "Def 1", "Def 2", "Goalie"];
+          return options.map(pos => {
+            const label = pos || "Select";
+            const isSelected = selected === pos ? "selected" : "";
+            return `<option value="${pos}" ${isSelected}>${label}</option>`;
+          }).join("");
+        }
+
+        function renderQuarterTracking() {
+          const host = document.getElementById("quarterTracking");
+          if (!host || typeof fullRoster === "undefined") return;
+
+          host.innerHTML = "";
+          const quarters = ["Q1", "Q2", "Q3", "Q4"];
+
+          quarters.forEach(q => {
+            if (!quarterData[q]) quarterData[q] = {};
+
+            const card = document.createElement("div");
+            card.className = "summary-box";
+            card.style.marginBottom = "12px";
+
+            const title = document.createElement("div");
+            title.className = "section-title";
+            title.style.fontSize = "15px";
+            title.textContent = q;
+            card.appendChild(title);
+
+            fullRoster.forEach(player => {
+              const row = document.createElement("div");
+              row.style.display = "grid";
+              row.style.gridTemplateColumns = "1.2fr 1fr";
+              row.style.gap = "10px";
+              row.style.alignItems = "center";
+              row.style.marginBottom = "8px";
+
+              const name = document.createElement("div");
+              name.innerHTML = `<span class="player-name" style="font-size:14px;">${player.name}</span> <span class="player-num">#${player.number}</span>`;
+
+              const select = document.createElement("select");
+              select.innerHTML = quarterOptions(quarterData[q][player.name] || "");
+              select.addEventListener("change", () => {
+                quarterData[q][player.name] = select.value;
+                saveQuarterData();
+              });
+
+              row.appendChild(name);
+              row.appendChild(select);
+              card.appendChild(row);
+            });
+
+            host.appendChild(card);
+          });
+        }
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", renderQuarterTracking);
+        } else {
+          renderQuarterTracking();
+        }
+      })();
+    </script>
+
+    <div class="footer-note">Built for quick phone use. Data stays in your browser with auto-save.</div>
+  </div>
+
+  <script>
+    const fullRoster = [
+      {name:"Shay Mayorga", number:1},
+      {name:"Colin O’Melia", number:2},
+      {name:"Michael Whalen", number:3},
+      {name:"Anthony Zito", number:5},
+      {name:"Rocco Dzioba", number:10},
+      {name:"Will Georgaros", number:12},
+      {name:"Alek Cazorla", number:13},
+      {name:"Leo Vercelli", number:18},
+      {name:"Henry Feld", number:21},
+      {name:"Zack Alaya", number:35},
+      {name:"Thomas Rodzen", number:57},
+      {name:"Jaxon Presing", number:70}
+    ];
+
+    const suggestedAssignments = {
+      "Shay Mayorga":"Att 1",
+      "Colin O’Melia":"Att 1",
+      "Michael Whalen":"Att 1",
+      "Anthony Zito":"Att 2",
+      "Rocco Dzioba":"Mid 1",
+      "Will Georgaros":"Mid 1",
+      "Alek Cazorla":"Mid 1",
+      "Leo Vercelli":"Mid 2",
+      "Henry Feld":"Def 1",
+      "Zack Alaya":"Mid 2",
+      "Thomas Rodzen":"Def 2",
+      "Jaxon Presing":"Goalie"
+    };
+
+    const STORAGE_KEY = "wolfpack-sub-tracker-v2";
+
+    const state = {
+      gameName: "",
+      gameDate: "",
+      elapsedSeconds: 0,
+      timerRunning: false,
+      timerStartedAt: null,
+      assignments: {},
+      currentOnField: { Attack: [], Mid: [], Defense: [], Goalie: [] },
+      log: []
+    };
+
+    const els = {
+      gameName: document.getElementById("gameName"),
+      gameDate: document.getElementById("gameDate"),
+      clockDisplay: document.getElementById("clockDisplay"),
+      startBtn: document.getElementById("startBtn"),
+      pauseBtn: document.getElementById("pauseBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      position: document.getElementById("position"),
+      subTime: document.getElementById("subTime"),
+      playerIn: document.getElementById("playerIn"),
+      playerOut: document.getElementById("playerOut"),
+      line: document.getElementById("line"),
+      notes: document.getElementById("notes"),
+      saveSubBtn: document.getElementById("saveSubBtn"),
+      useClockBtn: document.getElementById("useClockBtn"),
+      currentAttack: document.getElementById("currentAttack"),
+      currentMid: document.getElementById("currentMid"),
+      currentDefense: document.getElementById("currentDefense"),
+      currentGoalie: document.getElementById("currentGoalie"),
+      attackStarters: document.getElementById("attackStarters"),
+      midStarters: document.getElementById("midStarters"),
+      defenseStarters: document.getElementById("defenseStarters"),
+      goalieStarters: document.getElementById("goalieStarters"),
+      saveStartersBtn: document.getElementById("saveStartersBtn"),
+      logBody: document.getElementById("logBody"),
+      exportBtn: document.getElementById("exportBtn"),
+      clearBtn: document.getElementById("clearBtn"),
+      rosterAssignGrid: document.getElementById("rosterAssignGrid"),
+      summaryAttack: document.getElementById("summaryAttack"),
+      summaryMid: document.getElementById("summaryMid"),
+      summaryDefense: document.getElementById("summaryDefense"),
+      summaryGoalie: document.getElementById("summaryGoalie"),
+      summaryUnassigned: document.getElementById("summaryUnassigned"),
+      allAttackBtn: document.getElementById("allAttackBtn"),
+      allMidBtn: document.getElementById("allMidBtn"),
+      allDefenseBtn: document.getElementById("allDefenseBtn"),
+      resetSuggestedBtn: document.getElementById("resetSuggestedBtn"),
+      clearAssignmentsBtn: document.getElementById("clearAssignmentsBtn")
+    };
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function defaultCurrentOnField() {
+      return {
+        Attack: getPlayersByGroup("Attack").slice(0, 3),
+        Mid: getPlayersByGroup("Mid").slice(0, 3),
+        Defense: getPlayersByGroup("Defense").slice(0, 3),
+        Goalie: getPlayersByGroup("Goalie").slice(0, 1)
+      };
+    }
+
+    function ensureAssignments() {
+      if (!state.assignments || Object.keys(state.assignments).length === 0) {
+        state.assignments = {...suggestedAssignments};
+      }
+      fullRoster.forEach(p => {
+        if (!state.assignments[p.name]) state.assignments[p.name] = "Unassigned";
+      });
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        ensureAssignments();
+        state.currentOnField = defaultCurrentOnField();
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        Object.assign(state, parsed);
+      } catch (e) {}
+      ensureAssignments();
+      if (!state.currentOnField) state.currentOnField = defaultCurrentOnField();
+      if (!Array.isArray(state.log)) state.log = [];
+    }
+
+    function formatTime(totalSeconds) {
+      const m = Math.floor(totalSeconds / 60).toString().padStart(2, "0");
+      const s = Math.floor(totalSeconds % 60).toString().padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function getElapsedSeconds() {
+      if (!state.timerRunning || !state.timerStartedAt) return state.elapsedSeconds;
+      return state.elapsedSeconds + Math.floor((Date.now() - state.timerStartedAt) / 1000);
+    }
+
+    function renderClock() {
+      els.clockDisplay.textContent = formatTime(getElapsedSeconds());
+    }
+
+    function startTimer() {
+      if (state.timerRunning) return;
+      state.timerRunning = true;
+      state.timerStartedAt = Date.now();
+      saveState();
+    }
+
+    function pauseTimer() {
+      if (!state.timerRunning) return;
+      state.elapsedSeconds = getElapsedSeconds();
+      state.timerRunning = false;
+      state.timerStartedAt = null;
+      renderClock();
+      saveState();
+    }
+
+    function resetTimer() {
+      state.elapsedSeconds = 0;
+      state.timerRunning = false;
+      state.timerStartedAt = null;
+      renderClock();
+      saveState();
+    }
+
+    function getPlayersByPosition(position) {
+      return fullRoster
+        .filter(p => state.assignments[p.name] === position)
+        .map(p => p.name);
+    }
+
+    function getPlayersByGroup(group) {
+      if (group === "Attack") return [...getPlayersByPosition("Att 1"), ...getPlayersByPosition("Att 2")];
+      if (group === "Mid") return [...getPlayersByPosition("Mid 1"), ...getPlayersByPosition("Mid 2")];
+      if (group === "Defense") return [...getPlayersByPosition("Def 1"), ...getPlayersByPosition("Def 2")];
+      if (group === "Goalie") return getPlayersByPosition("Goalie");
+      return getPlayersByPosition(group);
+    }
+
+    function populatePositionSelect() {
+      els.position.innerHTML = "";
+      ["Att 1","Att 2","Mid 1","Mid 2","Def 1","Def 2","Goalie"].forEach(pos => {
+        const opt = document.createElement("option");
+        opt.value = pos;
+        opt.textContent = pos;
+        els.position.appendChild(opt);
+      });
+    }
+
+    function fillPlayerSelects(position) {
+      const players = getPlayersByPosition(position);
+      [els.playerIn, els.playerOut].forEach(sel => {
+        sel.innerHTML = '<option value="">Select player</option>';
+        players.forEach(name => {
+          const opt = document.createElement("option");
+          opt.value = name;
+          opt.textContent = name;
+          sel.appendChild(opt);
+        });
+      });
+    }
+
+    function fillMultiSelect(selectEl, players, selectedPlayers) {
+      selectEl.innerHTML = "";
+      players.forEach(name => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        if (selectedPlayers.includes(name)) opt.selected = true;
+        selectEl.appendChild(opt);
+      });
+    }
+
+    function renderPills(container, names) {
+      container.innerHTML = names.length
+        ? names.map(n => `<span class="pill">${escapeHtml(n)}</span>`).join("")
+        : '<span class="small">None</span>';
+    }
+
+    function renderAssignmentSummary() {
+      renderPills(els.summaryAttack, getPlayersByGroup("Attack"));
+      renderPills(els.summaryMid, getPlayersByGroup("Mid"));
+      renderPills(els.summaryDefense, getPlayersByGroup("Defense"));
+      renderPills(els.summaryGoalie, getPlayersByGroup("Goalie"));
+      renderPills(els.summaryUnassigned, getPlayersByPosition("Unassigned"));
+    }
+
+    function renderAssignmentGrid() {
+      els.rosterAssignGrid.innerHTML = "";
+      fullRoster.forEach(player => {
+        const assigned = state.assignments[player.name] || "Unassigned";
+        const card = document.createElement("div");
+        card.className = "player-card";
+        card.innerHTML = `
+          <div class="player-head">
+            <div>
+              <div class="player-name">${escapeHtml(player.name)}</div>
+              <div class="player-num">#${player.number}</div>
+            </div>
+          </div>
+          <div class="assign-buttons">
+            ${buttonHtml(player.name, "Att 1", assigned)}
+            ${buttonHtml(player.name, "Att 2", assigned)}
+            ${buttonHtml(player.name, "Mid 1", assigned)}
+            ${buttonHtml(player.name, "Mid 2", assigned)}
+            ${buttonHtml(player.name, "Def 1", assigned)}
+            ${buttonHtml(player.name, "Def 2", assigned)}
+            ${buttonHtml(player.name, "Goalie", assigned)}
+            ${buttonHtml(player.name, "Unassigned", assigned)}
+          </div>
+        `;
+        els.rosterAssignGrid.appendChild(card);
+      });
+    }
+
+    function buttonHtml(name, pos, assigned) {
+      let cls = "unassigned";
+      if (pos.startsWith("Att")) cls = "attack";
+      else if (pos.startsWith("Mid")) cls = "mid";
+      else if (pos.startsWith("Def")) cls = "defense";
+      else if (pos === "Goalie") cls = "defense";
+      const active = assigned === pos ? "active" : "";
+      const label = pos === "Unassigned" ? "Clear" : pos;
+      return `<button class="assign-btn ${cls} ${active}" data-player="${escapeHtml(name)}" data-pos="${pos}">${label}</button>`;
+    }
+
+    function renderCurrent() {
+      renderPills(els.currentAttack, state.currentOnField.Attack || []);
+      renderPills(els.currentMid, state.currentOnField.Mid || []);
+      renderPills(els.currentDefense, state.currentOnField.Defense || []);
+      renderPills(els.currentGoalie, state.currentOnField.Goalie || []);
+
+      fillMultiSelect(els.attackStarters, getPlayersByGroup("Attack"), state.currentOnField.Attack || []);
+      fillMultiSelect(els.midStarters, getPlayersByGroup("Mid"), state.currentOnField.Mid || []);
+      fillMultiSelect(els.defenseStarters, getPlayersByGroup("Defense"), state.currentOnField.Defense || []);
+      fillMultiSelect(els.goalieStarters, getPlayersByGroup("Goalie"), state.currentOnField.Goalie || []);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function renderLog() {
+      els.logBody.innerHTML = "";
+      state.log.forEach((row, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${escapeHtml(row.time || "")}</td>
+          <td>${escapeHtml(row.position || "")}</td>
+          <td>${escapeHtml(row.playerIn || "")}</td>
+          <td>${escapeHtml(row.playerOut || "")}</td>
+          <td>${escapeHtml(row.line || "")}</td>
+          <td>${escapeHtml(row.notes || "")}</td>
+          <td><button class="btn-danger" style="padding:8px 10px;" data-delete="${idx}">X</button></td>
+        `;
+        els.logBody.appendChild(tr);
+      });
+    }
+
+    function selectedValues(selectEl) {
+      return Array.from(selectEl.selectedOptions).map(o => o.value);
+    }
+
+    function applySubToCurrent(position, playerIn, playerOut) {
+      let bucket = "Mid";
+      if (position.startsWith("Att")) bucket = "Attack";
+      else if (position.startsWith("Mid")) bucket = "Mid";
+      else if (position.startsWith("Def")) bucket = "Defense";
+      else if (position === "Goalie") bucket = "Goalie";
+
+      const current = state.currentOnField[bucket] ? [...state.currentOnField[bucket]] : [];
+      if (playerOut) {
+        const idx = current.indexOf(playerOut);
+        if (idx !== -1) current.splice(idx, 1);
+      }
+      if (playerIn && !current.includes(playerIn)) current.push(playerIn);
+
+      const limits = { Attack: 6, Mid: 6, Defense: 6, Goalie: 1 };
+      while (current.length > (limits[bucket] || current.length)) current.shift();
+      state.currentOnField[bucket] = current;
+    }
+
+    function addSub() {
+      const position = els.position.value;
+      const playersForPos = getPlayersByPosition(position);
+      const time = (els.subTime.value || formatTime(getElapsedSeconds())).trim();
+      const playerIn = els.playerIn.value;
+      const playerOut = els.playerOut.value;
+      const line = els.line.value.trim();
+      const notes = els.notes.value.trim();
+
+      if (!position || !playerIn || !playerOut) {
+        alert("Pick a position, player in, and player out.");
+        return;
+      }
+      if (!playersForPos.length) {
+        alert("No players are assigned to that position yet.");
+        return;
+      }
+      if (playerIn === playerOut) {
+        alert("Player in and player out can't be the same.");
+        return;
+      }
+
+      state.log.unshift({ time, position, playerIn, playerOut, line, notes });
+      applySubToCurrent(position, playerIn, playerOut);
+      els.line.value = "";
+      els.notes.value = "";
+      els.playerIn.value = "";
+      els.playerOut.value = "";
+      renderCurrent();
+      renderLog();
+      saveState();
+    }
+
+    function exportCSV() {
+      const rows = [
+        ["Game", state.gameName],
+        ["Date", state.gameDate],
+        [],
+        ["Assignments"],
+        ["Player","Number","Assigned Position"]
+      ];
+      fullRoster.forEach(p => rows.push([p.name, p.number, state.assignments[p.name] || "Unassigned"]));
+      rows.push([]);
+      rows.push(["Time", "Position", "Player In", "Player Out", "Line", "Notes"]);
+      state.log.slice().reverse().forEach(r => rows.push([r.time, r.position, r.playerIn, r.playerOut, r.line, r.notes]));
+
+      const csv = rows.map(row => row.map(csvEscape).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const datePart = state.gameDate || "game";
+      const opponentPart = (state.gameName || "wolfpack").replace(/[^\w\-]+/g, "_");
+      a.href = url;
+      a.download = `${datePart}_${opponentPart}_subs.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function csvEscape(value) {
+      const s = String(value ?? "");
+      if (/[",\n]/.test(s)) return `"${s.replaceAll('"', '""')}"`;
+      return s;
+    }
+
+    function clearGame() {
+      if (!confirm("Clear the timer, starters, and sub log? Position assignments will stay saved.")) return;
+      state.gameName = "";
+      state.gameDate = "";
+      state.elapsedSeconds = 0;
+      state.timerRunning = false;
+      state.timerStartedAt = null;
+      state.currentOnField = { Attack: [], Mid: [], Defense: [], Goalie: [] };
+      state.log = [];
+      syncFieldsFromState();
+      renderClock();
+      renderCurrent();
+      renderLog();
+      saveState();
+    }
+
+    function syncFieldsFromState() {
+      els.gameName.value = state.gameName || "";
+      els.gameDate.value = state.gameDate || "";
+      els.subTime.value = "";
+    }
+
+    function refreshPositionDrivenUI() {
+      renderAssignmentGrid();
+      renderAssignmentSummary();
+      fillPlayerSelects(els.position.value || "Attack");
+      renderCurrent();
+      saveState();
+    }
+
+    function bindEvents() {
+      els.position.addEventListener("change", () => fillPlayerSelects(els.position.value));
+      els.useClockBtn.addEventListener("click", () => { els.subTime.value = formatTime(getElapsedSeconds()); });
+      els.saveSubBtn.addEventListener("click", addSub);
+      els.startBtn.addEventListener("click", startTimer);
+      els.pauseBtn.addEventListener("click", pauseTimer);
+      els.resetBtn.addEventListener("click", resetTimer);
+
+      els.gameName.addEventListener("input", () => { state.gameName = els.gameName.value; saveState(); });
+      els.gameDate.addEventListener("input", () => { state.gameDate = els.gameDate.value; saveState(); });
+
+      els.saveStartersBtn.addEventListener("click", () => {
+        state.currentOnField.Attack = selectedValues(els.attackStarters);
+        state.currentOnField.Mid = selectedValues(els.midStarters);
+        state.currentOnField.Defense = selectedValues(els.defenseStarters);
+        state.currentOnField.Goalie = selectedValues(els.goalieStarters);
+        renderCurrent();
+        saveState();
+      });
+
+      els.logBody.addEventListener("click", (e) => {
+        const idx = e.target.getAttribute("data-delete");
+        if (idx === null) return;
+        state.log.splice(Number(idx), 1);
+        renderLog();
+        saveState();
+      });
+
+      els.rosterAssignGrid.addEventListener("click", (e) => {
+        const btn = e.target.closest(".assign-btn");
+        if (!btn) return;
+        const player = btn.getAttribute("data-player");
+        const pos = btn.getAttribute("data-pos");
+        state.assignments[player] = pos;
+        ["Attack","Mid","Defense","Goalie"].forEach(group => {
+          state.currentOnField[group] = (state.currentOnField[group] || []).filter(name => name !== player);
+        });
+        refreshPositionDrivenUI();
+      });
+
+      els.allAttackBtn.addEventListener("click", () => {
+        fullRoster.forEach(p => state.assignments[p.name] = "Attack");
+        state.currentOnField = {Attack:[], Mid:[], Defense:[], Goalie:[]};
+        refreshPositionDrivenUI();
+      });
+      els.allMidBtn.addEventListener("click", () => {
+        fullRoster.forEach(p => state.assignments[p.name] = "Mid");
+        state.currentOnField = {Attack:[], Mid:[], Defense:[], Goalie:[]};
+        refreshPositionDrivenUI();
+      });
+      els.allDefenseBtn.addEventListener("click", () => {
+        fullRoster.forEach(p => state.assignments[p.name] = "Defense");
+        state.currentOnField = {Attack:[], Mid:[], Defense:[], Goalie:[]};
+        refreshPositionDrivenUI();
+      });
+      els.resetSuggestedBtn.addEventListener("click", () => {
+        state.assignments = {...suggestedAssignments};
+        fullRoster.forEach(p => { if (!state.assignments[p.name]) state.assignments[p.name] = "Unassigned"; });
+        state.currentOnField = defaultCurrentOnField();
+        refreshPositionDrivenUI();
+      });
+      els.clearAssignmentsBtn.addEventListener("click", () => {
+        fullRoster.forEach(p => state.assignments[p.name] = "Unassigned");
+        state.currentOnField = {Attack:[], Mid:[], Defense:[], Goalie:[]};
+        refreshPositionDrivenUI();
+      });
+
+      els.exportBtn.addEventListener("click", exportCSV);
+      els.clearBtn.addEventListener("click", clearGame);
+    }
+
+    function init() {
+      loadState();
+      populatePositionSelect();
+      syncFieldsFromState();
+      renderClock();
+      renderAssignmentGrid();
+      renderAssignmentSummary();
+      fillPlayerSelects("Attack");
+      renderCurrent();
+      renderLog();
+      bindEvents();
+      setInterval(renderClock, 500);
+    }
+
+    init();
+  </script>
+
+    <script>
+      (function () {
+        const QUARTER_STORAGE_KEY = "wolfpack-quarter-tracking-v1";
+
+        function fillQuarterFromAssignments(quarter) {
+          let quarterData = {};
+          try {
+            quarterData = JSON.parse(localStorage.getItem(QUARTER_STORAGE_KEY) || "{}");
+          } catch (e) {
+            quarterData = {};
+          }
+          if (!quarterData[quarter]) quarterData[quarter] = {};
+
+          if (typeof fullRoster === "undefined" || typeof state === "undefined" || !state.assignments) return;
+
+          fullRoster.forEach(player => {
+            const assigned = state.assignments[player.name] || "Unassigned";
+            quarterData[quarter][player.name] = assigned === "Unassigned" ? "" : assigned;
+          });
+
+          localStorage.setItem(QUARTER_STORAGE_KEY, JSON.stringify(quarterData));
+          window.location.reload();
+        }
+
+        function bindQuarterButtons() {
+          const map = {
+            fillQ1Btn: "Q1",
+            fillQ2Btn: "Q2",
+            fillQ3Btn: "Q3",
+            fillQ4Btn: "Q4"
+          };
+
+          Object.entries(map).forEach(([id, quarter]) => {
+            const btn = document.getElementById(id);
+            if (!btn || btn.dataset.bound === "1") return;
+            btn.dataset.bound = "1";
+            btn.addEventListener("click", () => fillQuarterFromAssignments(quarter));
+          });
+        }
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", bindQuarterButtons);
+        } else {
+          bindQuarterButtons();
+        }
+      })();
+    </script>
+
+</body>
+</html>
